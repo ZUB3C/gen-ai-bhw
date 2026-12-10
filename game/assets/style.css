@@ -145,10 +145,66 @@ body:has(dialog[open]) { overflow: hidden; }
 .level-name { font-weight: 650; font-size: 15px; }
 .level-meta { font-size: 12px; color: #b3c4c7; margin-top: 3px; }
 .level-choice .icon { width: 18px; height: 18px; color: var(--amber); }
-.help-intro { font-size: 15px; }
-.help-rules { margin: 18px 0; font-size: 13px; color: #becece; }
-.help-rules dt { font-weight: 700; color: #f1efdf; margin: 13px 0 3px; }
-.help-done { margin-left: auto; }
+#help-dialog { width: min(950px, calc(100% - 24px)); padding: 0; overflow: hidden; }
+#help-dialog[open] { display: flex; flex-direction: column; }
+.help-head { position: relative; padding: 22px 28px; border-bottom: 1px solid #395356; background: linear-gradient(110deg, #203c40, #13292f); }
+#help-title { font: 500 clamp(29px, 4vw, 40px)/1.15 Spectral, Georgia, serif; color: #faf3e3; }
+#help-title:focus { outline: none; }
+#help-intro { max-width: min(55ch, 63%); margin-top: 6px; color: #cbdcd5; font-size: 15px; }
+.help-blueprint { position: absolute; top: 50%; right: 77px; transform: translateY(-50%); width: 24%; max-height: 90%; }
+.help-head .close { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; }
+.help-head .close .icon { width: 19px; height: 19px; }
+.help-body { padding: 20px 24px 0; overflow-y: auto; overscroll-behavior: contain; }
+.help-defs { position: absolute; pointer-events: none; }
+.help-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; }
+.help-steps li { display: flex; flex-direction: column; border: 1px solid #3e575b; border-radius: 8px; background: #1a2c32; overflow: hidden; }
+.help-steps figure { margin: 0; background: #10282e; }
+.help-chart { width: 100%; display: block; background: linear-gradient(145deg, #215556, #0b313c); }
+.help-route, .help-arrow { fill: none; stroke: #c2f4d3; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.help-route { stroke-dasharray: 3 4; }
+.help-steps figcaption { display: flex; flex-wrap: wrap; gap: 3px 12px; padding: 6px 12px; border-block: 1px solid #395356; color: #c5d5d2; font-size: 12px; }
+.help-steps figcaption span { display: inline-flex; align-items: center; gap: 3px; }
+.help-steps figcaption svg { width: 19px; height: 17px; }
+.help-steps h3 { font-size: 18px; line-height: 1.2; color: #f2efdf; margin: 16px 14px 6px; }
+.help-steps p { font-size: 14px; line-height: 1.5; margin: 0 14px 16px; color: #c6d3d3; }
+.help-steps kbd { padding: 1px 4px; white-space: nowrap; border: 1px solid #698180; border-radius: 3px; font: 12px var(--mono); color: #ebf3ea; }
+.help-cost { display: flex; align-items: center; gap: 6px; margin: auto 14px 12px; color: #f5cd95; font-size: 12px; font-weight: 600; }
+.help-cost .icon { width: 16px; height: 16px; }
+.help-details { color: #baced0; margin: 4px 0; font-size: 13px; }
+.help-details summary { width: fit-content; cursor: pointer; padding: 12px 0; }
+.help-details summary:focus-visible { outline: 2px solid #42bbdf; }
+.help-details p { max-width: 78ch; margin: 0 0 10px; }
+.help-details strong { color: #e5ebe4; }
+.help-footer { display: flex; justify-content: flex-end; padding: 12px 24px; border-top: 1px solid #354c51; }
+.help-footer .icon { width: 17px; height: 17px; }
+@media (max-width: 760px) {
+  .help-steps { grid-template-columns: 1fr; }
+  .help-steps li { display: grid; grid-template-columns: 34% 1fr; align-content: start; }
+  .help-steps figure { grid-row: 1 / span 3; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+  .help-steps figcaption { border-bottom: 0; }
+  .help-steps h3 { margin-top: 12px; }
+  .help-steps p { margin-bottom: 10px; }
+}
+@media (max-width: 530px) {
+  .help-head { padding: 14px 18px; }
+  #help-intro { max-width: none; font-size: 14px; }
+  .help-blueprint { display: none; }
+  .help-head .close { top: 8px; right: 8px; }
+  .help-body { padding: 12px 12px 0; }
+  .help-steps { gap: 9px; }
+  .help-steps figure { justify-content: start; }
+  .help-steps figcaption { display: grid; gap: 4px; padding: 6px; }
+  .help-steps h3 { font-size: 16px; margin: 9px 9px 5px; }
+  .help-steps p { font-size: 13px; line-height: 1.4; margin: 0 9px 8px; }
+  .help-cost { margin: auto 9px 9px; font-size: 11px; }
+  .help-footer { padding: 9px 12px; }
+  .help-footer .primary { width: 100%; }
+}
+@media (max-height: 440px) {
+  #help-dialog[open] { display: block; overflow-y: auto; }
+  .help-body { overflow: visible; }
+  .help-head { padding-block: 12px; }
+}
 #launch-message, noscript p { padding: 13px; background: #f6d4ab; color: #35271f; }
 @media (min-width: 1520px) { .intro { padding-block: 38px; } }
 @media (max-width: 1080px) {

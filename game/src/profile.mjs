@@ -1,5 +1,6 @@
 const statsKey = 'obratny-kurs.stats.v1';
 const seedsKey = 'obratny-kurs.seeds.v1';
+const tutorialKey = 'obratny-kurs.tutorial.v1';
 
 function emptyStats() {
   return { played: 0, won: 0, lost: 0, bestByLevel: {} };
@@ -74,11 +75,14 @@ function collection(storage, key, clean, isEmpty) {
 export function createProfile(storage) {
   const stats = collection(storage, statsKey, cleanStats, value => value.played === 0);
   const seeds = collection(storage, seedsKey, cleanSeeds, value => value.length === 0);
+  const tutorial = collection(storage, tutorialKey, value => value === true, done => !done);
   const recorded = new WeakSet();
 
   return {
     stats: () => stats.access(),
     seeds: () => seeds.access(),
+    tutorialCompleted: () => tutorial.access(),
+    completeTutorial: () => tutorial.access(() => true),
     persistent: () => stats.persistent() && seeds.persistent(),
     clearStats: () => stats.access(emptyStats),
     recordResult(level, state) {

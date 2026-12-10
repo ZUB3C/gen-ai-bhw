@@ -11,6 +11,10 @@ const all = selector => [...document.querySelectorAll(selector)];
 const format = number => String(number).padStart(2, '0');
 const difficulty = { training: 'Учебное', survey: 'Проверочное', deep: 'Итоговое' };
 const arrowCommands = new Map([['ArrowUp', 'U'], ['ArrowDown', 'D'], ['ArrowLeft', 'L'], ['ArrowRight', 'R']]);
+const letterCommands = new Map([
+  ['w', 'U'], ['ц', 'U'], ['a', 'L'], ['ф', 'L'],
+  ['s', 'D'], ['ы', 'D'], ['d', 'R'], ['в', 'R'], ['e', '?'], ['у', '?'],
+]);
 const pilots = all('[data-command]');
 const dives = new Map();
 let storage;
@@ -390,7 +394,14 @@ for (const button of pilots) button.addEventListener('click', event => {
   if (event.detail > 0 && state.status === 'playing') chart.focus({ preventScroll: true });
 });
 $('#choose-level').addEventListener('click', openMissions);
-$('#help').addEventListener('click', () => help.showModal());
+function openHelp() {
+  help.querySelector('details').open = false;
+  help.showModal();
+  help.scrollTop = 0;
+  help.querySelector('.help-body').scrollTop = 0;
+}
+$('#help').addEventListener('click', openHelp);
+help.addEventListener('close', () => profile.completeTutorial());
 for (const close of all('[data-close]')) close.addEventListener('click', () => close.closest('dialog').close());
 for (const dialog of [missions, help, statsDialog]) {
   dialog.addEventListener('click', event => {
@@ -430,11 +441,15 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     return;
   }
-  const sonarKey = event.code === 'KeyE' || (!event.code && ['e','у'].includes(event.key.toLowerCase()));
-  const command = arrowCommands.get(event.key) ?? (sonarKey ? '?' : null);
+  const letter = event.code ? event.code.replace(/^Key/, '') : event.key;
+  const command = arrowCommands.get(event.key) ?? letterCommands.get(letter.toLowerCase());
   if (!command) return;
   event.preventDefault();
   if (event.repeat || state.status !== 'playing') return;
   dispatch(command);
 });
 render();
+if (!profile.tutorialCompleted()) {
+  chart.focus({ preventScroll: true });
+  openHelp();
+}

@@ -104,33 +104,39 @@ function bathymetry(level, rocks) {
   };
 }
 
-function reliefImage(samples, doc) {
-  const canvas = doc.createElement('canvas');
-  canvas.width = samples[0].length;
-  canvas.height = samples.length;
-  const context = canvas.getContext('2d');
-  if (!context) return '';
-  const image = context.createImageData(canvas.width, canvas.height);
-  for (let j = 0; j < canvas.height; j++) {
-    for (let i = 0; i < canvas.width; i++) {
+function reliefImage(samples) {
+  // Encode the calculated colors directly as a top-down, 24-bit BMP.
+  const width = samples[0].length, height = samples.length;
+  const rowBytes = Math.ceil(width * 3 / 4) * 4; // BMP rows are padded to four bytes.
+  const pixelOffset = 14 + 40; // File header and BITMAPINFOHEADER.
+  const bytes = new Uint8ClampedArray(pixelOffset + rowBytes * height);
+  const header = new DataView(bytes.buffer);
+  bytes.set([0x42, 0x4d]); // BM
+  header.setUint32(2, bytes.length, true);
+  header.setUint32(10, pixelOffset, true);
+  header.setUint32(14, 40, true);
+  header.setInt32(18, width, true);
+  header.setInt32(22, -height, true);
+  header.setUint16(26, 1, true); // One color plane.
+  header.setUint16(28, 24, true);
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
       const altitude = samples[j][i];
       const dx = altitude - samples[j][Math.max(0, i - 1)];
       const dy = altitude - samples[Math.max(0, j - 1)][i];
       // A low sun from the north-west separates trench walls from shoal tops.
       const shade = Math.max(-16, Math.min(24, (dx + dy) * 22));
       const depth = Math.max(0, Math.min(1, (altitude + 6) / 16));
-      const p = (j * canvas.width + i) * 4;
-      image.data[p] = 6 + 25 * depth + shade * .7;
-      image.data[p + 1] = 42 + 48 * depth + shade;
-      image.data[p + 2] = 55 + 37 * depth + shade * .85;
-      image.data[p + 3] = 255;
+      const p = pixelOffset + j * rowBytes + i * 3;
+      bytes[p] = 55 + 37 * depth + shade * .85; // Blue, green, red.
+      bytes[p + 1] = 42 + 48 * depth + shade;
+      bytes[p + 2] = 6 + 25 * depth + shade * .7;
     }
   }
-  context.putImageData(image, 0, 0);
-  return canvas.toDataURL();
+  return 'data:image/bmp;base64,' + btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
 }
 
-function terrain(elevation, width, height, doc) {
+function terrain(elevation, width, height) {
   const stride = 8;
   const columns = width / stride;
   const rows = height / stride;
@@ -165,8 +171,7 @@ function terrain(elevation, width, height, doc) {
         stroke-width="${major ? 1.2 : 0.83}" opacity="${major ? 0.61 : 0.52}" stroke-linecap="round"/>`;
     }
   }
-  const relief = reliefImage(samples, doc);
-  return `${relief ? `<image href="${relief}" width="${width}" height="${height}" preserveAspectRatio="none"/>` : ''}${markup}`;
+  return `<image href="${reliefImage(samples)}" width="${width}" height="${height}" preserveAspectRatio="none"/>${markup}`;
 }
 
 function gridAndFrame(width, height) {
@@ -290,7 +295,7 @@ function makePlate(svg, level) {
     <rect x="-36" y="-28" width="${width + 48}" height="${height + 40}" fill="#0b3039"/>
     <g clip-path="url(#${id}-clip)">
       <rect width="${width}" height="${height}" fill="url(#${id}-water)"/>
-      ${terrain(elevation, width, height, svg.ownerDocument)}
+      ${terrain(elevation, width, height)}
       <rect width="${width}" height="${height}" fill="url(#${id}-silt)"/>
       ${seafloorLife(level, rocks, width, height)}
       <g text-anchor="middle" fill="#8bb5a8" opacity=".63" font-family="ui-monospace, monospace"

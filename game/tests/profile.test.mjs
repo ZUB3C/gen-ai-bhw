@@ -16,6 +16,22 @@ const initial = { played: 0, won: 0, lost: 0, bestByLevel: {} };
 const win = turn => ({ status: 'won', turn });
 const loss = turn => ({ status: 'lost', turn });
 
+test('обучение запоминается после закрытия и не зависит от очистки статистики', () => {
+  const storage = memoryStorage();
+  const profile = createProfile(storage);
+  profile.recordResult(training, win(9));
+  profile.saveSeed(42);
+  assert.equal(profile.tutorialCompleted(), false);
+  assert.equal(createProfile(storage).tutorialCompleted(), false);
+  profile.completeTutorial();
+  const reloaded = createProfile(storage);
+  assert.equal(reloaded.tutorialCompleted(), true);
+  assert.equal(reloaded.stats().won, 1);
+  reloaded.clearStats();
+  assert.equal(profile.tutorialCompleted(), true);
+  assert.deepEqual(profile.seeds(), [42]);
+});
+
 test('считает только завершённые рейсы и сохраняет лучшие результаты после перезагрузки', () => {
   const storage = memoryStorage();
   const profile = createProfile(storage);
@@ -86,6 +102,8 @@ test('отказ хранилища оставляет статистику и �
   for (const storage of [null, { getItem: denied, setItem: denied, removeItem: denied }]) {
     const profile = createProfile(storage);
     assert.equal(profile.persistent(), false);
+    profile.completeTutorial();
+    assert.equal(profile.tutorialCompleted(), true);
     profile.recordResult(training, win(9));
     profile.saveSeed(42);
     assert.deepEqual(profile.stats(), { played: 1, won: 1, lost: 0, bestByLevel: { training: 9 } });

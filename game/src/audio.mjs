@@ -1,5 +1,7 @@
 // All cues are synthesized locally. The context is created on a pilot action so
 // the page can load silently under browsers' autoplay policies.
+const masterGain = 2.475;
+
 export function createAudio(Context, initiallyEnabled = true) {
   let context, output, noise;
   let enabled = Boolean(Context) && initiallyEnabled;
@@ -8,7 +10,7 @@ export function createAudio(Context, initiallyEnabled = true) {
     if (!context) {
       context = new Context();
       output = context.createGain();
-      output.gain.value = .52;
+      output.gain.value = masterGain;
       output.connect(context.destination);
       noise = context.createBuffer(1, Math.ceil(context.sampleRate * .6), context.sampleRate);
       const samples = noise.getChannelData(0);
@@ -88,7 +90,7 @@ export function createAudio(Context, initiallyEnabled = true) {
     get enabled() { return enabled; },
     setEnabled(value) {
       enabled = Boolean(Context) && value;
-      if (output) output.gain.setTargetAtTime(enabled ? .52 : 0, context.currentTime, .008);
+      if (output) output.gain.setTargetAtTime(enabled ? masterGain : 0, context.currentTime, .008);
     },
     play,
   };

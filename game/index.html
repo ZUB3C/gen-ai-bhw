@@ -103,10 +103,10 @@
       <div class="pilot">
         <div class="pilot-title"><span class="micro">Управление</span><span id="position"></span></div>
         <div class="d-pad" role="group" aria-label="Направление движения">
-          <button data-command="U" aria-label="Вверх" title="Вверх (↑)"><svg class="icon" data-icon="up"></svg></button>
-          <button data-command="L" aria-label="Влево" title="Влево (←)"><svg class="icon" data-icon="left"></svg></button>
-          <button data-command="D" aria-label="Вниз" title="Вниз (↓)"><svg class="icon" data-icon="down"></svg></button>
-          <button data-command="R" aria-label="Вправо" title="Вправо (→)"><svg class="icon" data-icon="right"></svg></button>
+          <button data-command="U" aria-label="Вверх" aria-keyshortcuts="ArrowUp W Ц" title="Вверх (↑, W / Ц)"><svg class="icon" data-icon="up"></svg></button>
+          <button data-command="L" aria-label="Влево" aria-keyshortcuts="ArrowLeft A Ф" title="Влево (←, A / Ф)"><svg class="icon" data-icon="left"></svg></button>
+          <button data-command="D" aria-label="Вниз" aria-keyshortcuts="ArrowDown S Ы" title="Вниз (↓, S / Ы)"><svg class="icon" data-icon="down"></svg></button>
+          <button data-command="R" aria-label="Вправо" aria-keyshortcuts="ArrowRight D В" title="Вправо (→, D / В)"><svg class="icon" data-icon="right"></svg></button>
         </div>
         <button data-command="?" class="primary scan" aria-keyshortcuts="E" title="Гидролокатор (E / У)"><svg class="icon" data-icon="radar" aria-hidden="true"></svg>Поиск рядом<kbd aria-hidden="true">E / У</kbd></button>
         <p class="scan-description">Показывает баллоны с воздухом и спасательную капсулу в пределах <span id="range-description">двух клеток</span>.</p>
@@ -138,17 +138,90 @@
   <button class="danger-link" id="reset-stats">Очистить статистику</button>
   <div id="confirm-stats" hidden><p>Удалить результаты всех рейсов? Сохранённые карты останутся в списке погружений.</p><div><button id="cancel-reset" class="secondary">Отмена</button><button id="confirm-reset" class="danger-link">Удалить результаты</button></div></div>
 </dialog>
-<dialog id="help-dialog" aria-labelledby="help-title">
-  <div class="dialog-head"><h2 id="help-title">Как играть</h2><button type="button" class="close" data-close aria-label="Закрыть"><svg class="icon" data-icon="x"></svg></button></div>
-  <p class="help-intro">Найдите спасательную капсулу, возьмите её на буксир и доставьте экипаж обратно на станцию.</p>
-  <dl class="help-rules">
-    <dt>Движение</dt><dd>Стрелки или кнопки пульта перемещают аппарат на одну клетку. Пока вы прокладываете путь, воздух сохраняется. Скалы непроходимы.</dd>
-    <dt>Гидролокатор</dt><dd>Нажмите «Поиск рядом» или клавишу E (У в русской раскладке). Импульс расходует один заряд. Дальность в экспедициях — две клетки, на постоянных картах — три. Сложите расстояния по горизонтали и вертикали. Скалы пропускают сигнал.</dd>
-    <dt>Маяк и сид экспедиции</dt><dd>Гидрофон показывает силу сигнала капсулы, а при буксировке — станции. Чем ближе маяк, тем выше волна. Сид рядом с названием погружения позволяет повторить карту или передать её другому игроку.</dd>
-    <dt>Воздух и буксировка</dt><dd>Шаг и поиск расходуют по одной единице воздуха. Войдите в клетку капсулы, и расход вырастет до двух. Баллон полностью восстанавливает воздух один раз. Станция принимает экипаж без дозаправки.</dd>
-    <dt>Возвращение</dt><dd>Последнего запаса воздуха может хватить ровно до баллона или станции. Если после хода воздуха слишком мало для следующей команды, рейс завершится.</dd>
-  </dl>
-  <button class="primary help-done" data-close>К погружению</button>
+<dialog id="help-dialog" aria-labelledby="help-title" aria-describedby="help-intro">
+  <header class="help-head">
+    <h2 id="help-title" tabindex="-1" autofocus>Как играть</h2>
+    <p id="help-intro">Найдите спасательную капсулу и доставьте экипаж на станцию, пока есть воздух.</p>
+    <img src="./assets/submersible.svg" class="help-blueprint" alt="">
+    <button type="button" class="close" data-close aria-label="Пропустить обучение" title="Пропустить обучение"><svg class="icon" data-icon="x"></svg></button>
+  </header>
+  <div class="help-body">
+    <svg width="0" height="0" class="help-defs" aria-hidden="true">
+      <defs>
+        <pattern id="help-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+          <path d="M32 0H0V32" fill="none" stroke="#99c6b4" stroke-opacity=".4"/>
+          <path d="M2 0H0V2" fill="none" stroke="#b1d5c5"/>
+        </pattern>
+        <g id="help-seabed">
+          <g fill="none" stroke="#529391" stroke-width=".8" opacity=".45">
+            <path d="M-12 51Q18 54 26 34T64 9T98-9M-12 60Q22 62 32 39T67 16T107-9M-12 67Q30 69 38 45T72 22T117-9"/>
+            <path d="M115 174Q133 125 167 123T199 93T237 64M123 175Q139 133 170 131T206 98T239 72M132 176Q145 141 176 138T212 104T239 81M141 176Q151 149 181 145T218 110T239 90"/>
+          </g>
+          <rect width="224" height="160" fill="url(#help-grid)"/>
+          <svg x="62" y="96" width="36" height="32" data-symbol="rock"></svg>
+          <svg x="94" y="32" width="36" height="32" data-symbol="rock"></svg>
+          <svg x="28" y="92" width="40" height="40" data-symbol="station"></svg>
+        </g>
+      </defs>
+    </svg>
+    <ol class="help-steps">
+      <li>
+        <figure>
+          <svg class="help-chart" viewBox="0 0 224 160" role="img" aria-label="Аппарат вышел со станции, поднялся на клетку и повернул вправо в обход скалы.">
+            <use href="#help-seabed"/>
+            <path class="help-route" d="M48 98V80h64"/>
+            <path class="help-arrow" d="m72 76 5 4-5 4"/>
+            <svg x="91" y="62" width="42" height="36" data-symbol="sub"></svg>
+          </svg>
+          <figcaption><span><svg data-symbol="sub"></svg>Аппарат</span><span><svg data-symbol="rock"></svg>Скала</span></figcaption>
+        </figure>
+        <h3>Выйдите со станции</h3>
+        <p>Двигайтесь стрелками, клавишами <kbd>WASD</kbd> (ЦФЫВ) или кнопками пульта. Один шаг — одна клетка. Обходите скалы. Пока вы думаете, воздух сохраняется.</p>
+        <div class="help-cost"><svg class="icon" data-icon="air"></svg>1 ед. воздуха за шаг</div>
+      </li>
+      <li>
+        <figure>
+          <svg class="help-chart" viewBox="0 0 224 160" role="img" aria-label="Подсвечены клетки в радиусе двух шагов от аппарата. В зоне поиска видны капсула и баллон.">
+            <use href="#help-seabed"/>
+            <path d="M96 1h32v31h32v32h32v32h-32v32h-32v31H96v-31H64V96H32V64h32V32h32Z" fill="#82eed3" fill-opacity=".17" stroke="#a3e7cf" stroke-width="1.3" stroke-dasharray="4 3"/>
+            <circle cx="176" cy="80" r="14" fill="#173f43" stroke="#ffc581" stroke-dasharray="2 3"/>
+            <svg x="91" y="62" width="42" height="36" data-symbol="sub"></svg>
+            <svg x="159" y="65" width="34" height="30" data-symbol="capsule"></svg>
+            <svg x="127" y="97" width="34" height="30" data-symbol="bottle"></svg>
+          </svg>
+          <figcaption><span><svg data-symbol="capsule"></svg>Капсула</span><span><svg data-symbol="bottle"></svg>Баллон</span></figcaption>
+        </figure>
+        <h3>Найдите капсулу</h3>
+        <p>В экспедиции двигайтесь туда, где сильнее сигнал маяка. Нажмите «Поиск рядом» или <kbd>E / У</kbd>, чтобы увидеть предметы вокруг аппарата.</p>
+        <div class="help-cost"><svg class="icon" data-icon="radar"></svg>1 заряд и воздух за поиск</div>
+      </li>
+      <li>
+        <figure>
+          <svg class="help-chart" viewBox="0 0 224 160" role="img" aria-label="Обратный маршрут ведёт аппарат с капсулой через баллон и в обход скалы к станции.">
+            <use href="#help-seabed"/>
+            <path class="help-route" d="M176 82v30h-64v32H48v-19"/>
+            <path class="help-arrow" d="m92 140-5 4 5 4m-48-18 4-5 4 5"/>
+            <svg x="127" y="97" width="34" height="30" data-symbol="bottle"></svg>
+            <path d="m186 79 14 5" stroke="#f3ca90" stroke-width="1.6"/>
+            <g transform="translate(176 80) scale(-1 1)"><svg x="-21" y="-18" width="42" height="36" data-symbol="sub"></svg></g>
+            <svg x="187" y="73" width="29" height="24" data-symbol="capsule"></svg>
+          </svg>
+          <figcaption><span><svg data-symbol="station"></svg>Станция</span><span><svg data-symbol="trail"></svg>Путь</span></figcaption>
+        </figure>
+        <h3>Вернитесь с экипажем</h3>
+        <p>Войдите в клетку капсулы, чтобы взять её на буксир. На обратном пути баллон полностью пополнит воздух. Доставьте капсулу на станцию.</p>
+        <div class="help-cost"><svg class="icon" data-icon="link"></svg>2 ед. воздуха за шаг или поиск</div>
+      </li>
+    </ol>
+    <details class="help-details">
+      <summary>Подробнее о приборах и запасе воздуха</summary>
+      <p><strong>Гидролокатор.</strong> Радиус поиска в экспедиции — две клетки, на постоянных картах — три. Сложите шаги по горизонтали и вертикали. Скалы пропускают сигнал. Каждый поиск расходует заряд и столько же воздуха, сколько шаг.</p>
+      <p><strong>Гидрофон.</strong> В экспедиции он слушает маяк капсулы, а при буксировке — маяк станции. Чем ближе цель, тем выше волна. Гидрофон работает без затрат.</p>
+      <p><strong>Запас воздуха.</strong> Баллона хватает на одну заправку. Станция воздух не пополняет. Последнего запаса может хватить ровно до баллона или финиша. Если воздуха на следующий ход мало, рейс завершится аварией.</p>
+      <p><strong>Номер карты.</strong> Сид рядом с названием экспедиции позволяет повторить карту или передать её другому игроку.</p>
+    </details>
+  </div>
+  <footer class="help-footer"><button type="button" class="primary" data-close>К погружению<svg class="icon" data-icon="right"></svg></button></footer>
 </dialog>
 <script>
   if (location.protocol === 'file:') {
