@@ -5,6 +5,8 @@ import math
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
+FIGURES = ROOT.parent / "figures"
+FIGURES.mkdir(exist_ok=True)
 for scanned, name in enumerate(("before", "after")):
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="960" height="472" viewBox="0 0 960 472"><rect width="960" height="472" fill="#f4f2e9"/>']
 
@@ -44,4 +46,4 @@ for scanned, name in enumerate(("before", "after")):
     add('</svg>')
     svg = ROOT / f"{name}.svg"
     svg.write_text("".join(parts))
-    subprocess.run(["rsvg-convert", "-o", ROOT.parent/"docs"/"figures"/f"{name}.png", svg],check=True)
+    subprocess.run(["rsvg-convert", "-o", FIGURES / f"{name}.png", svg],check=True)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { generateLevel } from './generator.mjs';
-import { createState, applyCommand, scanRadius } from './rules.mjs';
+import { generateLevel } from '../src/generator.mjs';
+import { createState, applyCommand, scanRadius } from '../src/rules.mjs';
 
 const seeds = [0, 1, 2, 42, 65535, 1 << 30, 0x80000000, 0xfffffffe, 0xffffffff];
 for (let i = 1; i <= 512; i++) seeds.push(Math.imul(i, 2654435761) >>> 0);

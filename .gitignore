@@ -13,9 +13,6 @@ node_modules/
 # Private inputs: never part of the game's source or release
 /telegram-chat-export/
 /.local-materials/
-/research/aia-games/*/MainActivity.java
-/docs/*Введение в ГИИ*.pdf
-/docs/Лекция*.pdf
 
 # Distribution and generated documents
 /dist/
@@ -28,8 +25,6 @@ node_modules/
 /docs/figures/after.png
 /docs/figures/game-survey.png
 /docs/figures/route-report.webp
-/prototype/before.svg
-/prototype/after.svg
 /docs/prototype/before.svg
 /docs/prototype/after.svg
 *.aux

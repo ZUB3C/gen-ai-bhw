@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { levels } from './level.mjs';
-import { applyCommand, createState } from './rules.mjs';
+import { levels } from '../src/level.mjs';
+import { applyCommand, createState } from '../src/rules.mjs';
 
 const survey = levels.find(level => level.id === 'survey');
 const bottle = { x: 6, y: 2, type: 'bottle' };

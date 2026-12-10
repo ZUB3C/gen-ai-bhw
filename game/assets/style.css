@@ -243,7 +243,7 @@ body:has(dialog[open]) { overflow: hidden; }
   padding: clamp(20px, 2.3vw, 33px);
   border: 1px solid #375057;
   border-radius: 11px;
-  background: #0d2935 url('./assets/expedition.webp') center 48% / cover;
+  background: #0d2935 url('./expedition.webp') center 48% / cover;
 }
 .intro::before {
   content: '';

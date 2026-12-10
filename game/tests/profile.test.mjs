@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProfile } from './profile.mjs';
+import { createProfile } from '../src/profile.mjs';
 
 function memoryStorage() {
   const items = new Map();
