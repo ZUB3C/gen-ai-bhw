@@ -8,6 +8,8 @@ const directions = new Map([
 const price = towing => towing ? 2 : 1;
 const at = (item, x, y) => item.x === x && item.y === y;
 
+export const scanRadius = level => level.scanRadius ?? 3;
+
 export function createState(level) {
   let station;
   const remaining = [];
@@ -39,7 +41,7 @@ export function createState(level) {
 
 function scan(state) {
   const found = state.remaining.filter(item =>
-    Math.abs(item.x - state.x) + Math.abs(item.y - state.y) <= 3 &&
+    Math.abs(item.x - state.x) + Math.abs(item.y - state.y) <= scanRadius(state.level) &&
     !state.discovered.some(known => at(known, item.x, item.y))
   );
   const names = found.map(({ x, y, type }) =>

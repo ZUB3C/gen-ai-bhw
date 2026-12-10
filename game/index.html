@@ -13,8 +13,9 @@
   <div class="wrap mast-inner">
     <div class="brand"><span class="brand-mark"><svg class="icon" data-icon="brand" aria-hidden="true"></svg></span>Обратный курс</div>
     <nav aria-label="Справка и настройки">
-      <button id="help" class="top-button"><svg class="icon" data-icon="help" aria-hidden="true"></svg>Как играть</button>
-      <button id="sound" class="top-button sound" type="button" aria-label="Звук" title="Включить звук" aria-pressed="false"><svg class="icon" data-icon="mute" aria-hidden="true"></svg></button>
+      <button id="open-stats" class="top-button" aria-label="Статистика" title="Статистика"><svg class="icon" data-icon="stats"></svg><span>Статистика</span></button>
+      <button id="help" class="top-button" aria-label="Как играть" title="Как играть"><svg class="icon" data-icon="help" aria-hidden="true"></svg><span>Как играть</span></button>
+      <button id="sound" class="top-button sound" type="button" aria-label="Звук" title="Выключить звук" aria-pressed="true"><svg class="icon" data-icon="volume" aria-hidden="true"></svg></button>
     </nav>
   </div>
 </header>
@@ -23,12 +24,14 @@
   <p id="launch-message" hidden></p>
   <section class="intro" aria-labelledby="mission-name">
     <div class="mission-copy">
-      <div class="mission-tag"><i></i><span id="dive-number">ПОГРУЖЕНИЕ 01 / 03</span><span class="separator"></span><span id="difficulty">Учебное</span></div>
-      <h1 id="mission-name">Тихая бухта</h1>
+      <div class="mission-tag"><i></i><span id="dive-number">Экспедиция</span><span class="separator"></span><span id="difficulty">Свободный поиск</span></div>
+      <h1 id="mission-name">Обратный курс</h1>
       <p id="briefing"></p>
     </div>
-    <img class="blueprint" src="./assets/submersible.svg" alt="" width="294" height="98">
+    <div class="mission-actions">
     <button class="secondary mission-switch" id="choose-level"><svg class="icon" data-icon="map" aria-hidden="true"></svg>Выбрать погружение<svg class="icon chevron" data-icon="chevron" aria-hidden="true"></svg></button>
+      <button class="seed-bookmark" id="save-current" type="button" aria-pressed="false" hidden><svg class="icon" data-icon="bookmark" aria-hidden="true"></svg><span></span></button>
+    </div>
   </section>
   <div class="console">
     <div class="left-stack">
@@ -41,9 +44,17 @@
           <svg id="chart" role="img" tabindex="0" aria-label="Карта погружения" viewBox="0 0 800 400"></svg>
           <section id="outcome" class="outcome" aria-labelledby="outcome-title" hidden>
             <div class="outcome-box">
+              <div class="docking-scene" aria-hidden="true">
+                <svg viewBox="0 0 300 68" fill="none">
+                  <path d="M6 48h270M8 52h257" stroke="#5fbaa3" stroke-width=".75" stroke-dasharray="3 6"/>
+                  <g class="arriving"><path d="M94 37h23l8 5-8 5H94l-5-4-8 4V36l8 4z" fill="#edbd77"/><circle cx="114" cy="42" r="2" fill="#214d4c"/><path d="M97 36v-4h7" stroke="#edbd77" stroke-width="2"/></g>
+                  <g stroke="#9be2c8" stroke-width="2"><path d="M177 48V23l13-8 13 8v25m-30 0h38m-26-2V33h11v13m-13-19 7-5 9 5"/><path d="M190 14V8" stroke-width="1"/></g><circle cx="190" cy="6" r="2.5" fill="#c2f6c9"/>
+                </svg>
+              </div>
               <svg id="outcome-icon" class="icon" data-icon="flag" aria-hidden="true"></svg>
               <p class="micro" id="outcome-kicker"></p>
               <h3 id="outcome-title" tabindex="-1"></h3>
+              <p id="outcome-detail"></p>
               <p class="outcome-meta" id="outcome-meta"></p>
               <div class="outcome-buttons">
                 <button class="primary" id="advance"></button>
@@ -56,6 +67,7 @@
           <div class="legend" aria-label="Условные обозначения">
             <span><svg data-symbol="sub"></svg>Аппарат</span><span><svg data-symbol="station"></svg>Станция</span><span><svg data-symbol="rock"></svg>Скала</span><span><svg data-symbol="bottle"></svg>Баллон</span><span><svg data-symbol="capsule"></svg>Капсула</span><span><svg data-symbol="trail"></svg>Путь</span>
           </div>
+          <div class="end-legend" id="end-legend" hidden><span><svg data-symbol="bottle" opacity=".42"></svg>Подобрано</span><span><svg data-symbol="bottle"></svg>Осталось на карте</span></div>
         </div>
       </section>
       <section class="log dark-card" aria-labelledby="log-heading">
@@ -81,6 +93,10 @@
         <div class="charge-bar" id="charge-bar" aria-hidden="true"></div>
       </div>
       <div class="tow-row"><span><svg class="icon" data-icon="link" aria-hidden="true"></svg>Буксировка</span><strong id="tow"></strong></div>
+      <div id="hydrophone" class="hydrophone" title="Чем ближе аварийный маяк, тем сильнее его сигнал." hidden>
+        <div><span id="beacon-name">Гидрофон</span><strong id="signal-strength"></strong></div>
+        <svg viewBox="0 0 130 34" fill="none" aria-hidden="true"><path class="signal-grid" d="M0 8h130M0 17h130M0 26h130m-105-25v32m25-32v32m25-32v32m25-32v32m25-32v32"/><path id="signal-wave"/></svg>
+      </div>
       <div class="pilot">
         <div class="pilot-title"><span class="micro">Управление</span><span id="position"></span></div>
         <div class="d-pad" role="group" aria-label="Направление движения">
@@ -89,8 +105,8 @@
           <button data-command="D" aria-label="Вниз" title="Вниз (↓)"><svg class="icon" data-icon="down"></svg></button>
           <button data-command="R" aria-label="Вправо" title="Вправо (→)"><svg class="icon" data-icon="right"></svg></button>
         </div>
-        <button data-command="?" class="primary scan"><svg class="icon" data-icon="radar" aria-hidden="true"></svg>Поиск рядом<kbd aria-hidden="true">Пробел</kbd></button>
-        <p class="scan-description">Показывает баллоны с воздухом и спасательную капсулу в пределах трёх клеток.</p>
+        <button data-command="?" class="primary scan" aria-keyshortcuts="E" title="Гидролокатор (E / У)"><svg class="icon" data-icon="radar" aria-hidden="true"></svg>Поиск рядом<kbd aria-hidden="true">E / У</kbd></button>
+        <p class="scan-description">Показывает баллоны с воздухом и спасательную капсулу в пределах <span id="range-description">двух клеток</span>.</p>
       </div>
       <button id="restart" class="reset"><svg class="icon" data-icon="reset" aria-hidden="true"></svg>Начать заново</button>
     </aside>
@@ -98,14 +114,34 @@
 </main>
 <dialog id="missions" aria-labelledby="missions-title">
   <div class="dialog-head"><h2 id="missions-title">Выбрать погружение</h2><button type="button" class="close" data-close aria-label="Закрыть"><svg class="icon" data-icon="x"></svg></button></div>
-  <div id="level-list"></div>
+  <div class="sector-tools">
+    <button type="button" id="random-level" class="primary"><svg class="icon" data-icon="shuffle"></svg>Случайная экспедиция</button>
+    <form id="seed-form">
+      <label for="seed-input">Открыть карту по сиду</label>
+      <div class="seed-entry"><input id="seed-input" required type="text" inputmode="numeric" placeholder="0–4294967295" autocomplete="off" aria-describedby="seed-error"><button class="secondary" type="submit">Открыть</button></div>
+      <p id="seed-error" role="status" hidden>Введите целое число от 0 до 4294967295.</p>
+    </form>
+    <button class="plain" id="return-expedition" hidden></button>
+    <section id="saved-section" hidden><h3>Сохранённые карты</h3><ul id="saved-list"></ul></section>
+  </div>
+  <h3 class="list-title">Постоянные карты</h3><div id="level-list"></div>
+  <p class="storage-note" hidden>Хранилище браузера недоступно. Данные доступны до закрытия страницы.</p>
+</dialog>
+<dialog id="stats-dialog" aria-labelledby="stats-title">
+  <div class="dialog-head"><h2 id="stats-title">Статистика пилота</h2><button type="button" class="close" data-close aria-label="Закрыть"><svg class="icon" data-icon="x"></svg></button></div>
+  <dl class="stats-counters"><div><dt>Рейсы</dt><dd id="stats-played">0</dd></div><div><dt>Победы</dt><dd id="stats-won">0</dd></div><div><dt>Поражения</dt><dd id="stats-lost">0</dd></div></dl>
+  <h3 class="list-title">Лучшие рейсы</h3><p id="stats-empty">Доставьте капсулу на станцию, чтобы записать результат.</p><ul id="best-list"></ul>
+  <p class="storage-note" hidden>Хранилище браузера недоступно. Данные доступны до закрытия страницы.</p>
+  <button class="danger-link" id="reset-stats">Очистить статистику</button>
+  <div id="confirm-stats" hidden><p>Удалить результаты всех рейсов? Сохранённые карты останутся в списке погружений.</p><div><button id="cancel-reset" class="secondary">Отмена</button><button id="confirm-reset" class="danger-link">Удалить результаты</button></div></div>
 </dialog>
 <dialog id="help-dialog" aria-labelledby="help-title">
   <div class="dialog-head"><h2 id="help-title">Как играть</h2><button type="button" class="close" data-close aria-label="Закрыть"><svg class="icon" data-icon="x"></svg></button></div>
   <p class="help-intro">Найдите спасательную капсулу, возьмите её на буксир и доставьте экипаж обратно на станцию.</p>
   <dl class="help-rules">
     <dt>Движение</dt><dd>Стрелки или кнопки пульта перемещают аппарат на одну клетку. Пока вы прокладываете путь, воздух сохраняется. Скалы непроходимы.</dd>
-    <dt>Гидролокатор</dt><dd>Нажмите «Поиск рядом» или пробел на карте. Один импульс расходует заряд и открывает предметы не дальше трёх шагов по горизонтали и вертикали в сумме. Скалы пропускают сигнал.</dd>
+    <dt>Гидролокатор</dt><dd>Нажмите «Поиск рядом» или клавишу E (У в русской раскладке). Импульс расходует один заряд. Дальность в экспедициях — две клетки, на постоянных картах — три. Сложите расстояния по горизонтали и вертикали. Скалы пропускают сигнал.</dd>
+    <dt>Маяк и сид экспедиции</dt><dd>Гидрофон показывает силу сигнала капсулы, а при буксировке — станции. Чем ближе маяк, тем выше волна. Сид рядом с названием погружения позволяет повторить карту или передать её другому игроку.</dd>
     <dt>Воздух и буксировка</dt><dd>Шаг и поиск расходуют по одной единице воздуха. Войдите в клетку капсулы, и расход вырастет до двух. Баллон полностью восстанавливает воздух один раз. Станция принимает экипаж без дозаправки.</dd>
     <dt>Возвращение</dt><dd>Последнего запаса воздуха может хватить ровно до баллона или станции. Если после хода воздуха слишком мало для следующей команды, рейс завершится.</dd>
   </dl>

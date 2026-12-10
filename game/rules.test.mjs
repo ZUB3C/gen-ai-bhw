@@ -88,6 +88,8 @@ test('гидролокатор видит за скалой и перечисл�
   ]);
   assert.match(result.lastAction, /баллон \(3, 1\)/);
   assert.match(result.lastAction, /капсула \(4, 1\)/);
+  const shortRange = applyCommand(createState({ ...behindRock, scanRadius: 2 }), '?');
+  assert.deepEqual(shortRange.discovered, [{ x: 3, y: 1, type: 'bottle' }]);
 });
 
 test('подбор стоит одну единицу, поиск при буксировке — две', () => {

@@ -1,5 +1,6 @@
-// The survey plate is built once per sector. Only the contacts, track and craft
-// change when the player sends a command.
+import { scanRadius } from './rules.mjs';
+
+// Terrain and relief are sampled once when a sector opens.
 const CELL = 80;
 const charts = new WeakMap();
 let nextId = 0;
@@ -12,7 +13,8 @@ const symbols = {
       <path d="M-16 9h29m-25-4v4m19-4v4" stroke="#092e35" stroke-width="5"/>
       <path d="M-16 9h29" stroke="#b79354" stroke-width="2"/>
       <path d="m-19-2-7-5v12l7-4" fill="#e09b4f" stroke="#132e32" stroke-width="2"/>
-      <path d="M-29-7v14" stroke="#f2c478" stroke-width="2.7"/>
+      <g class="chart-propeller"><path d="M-30-1q-4-8 0-10 4 0 1 9m0 2q4 8 0 10-4 1-1-9" fill="#d6b582"/>
+        <circle cx="-29" r="1.7" fill="#ffedb5"/></g>
       <path d="M-11-8v-6h12l3 6" fill="#e8a54b" stroke="#18363a" stroke-width="2"/>
       <path d="M-6-14v-4h6" fill="none" stroke="#f4c777" stroke-width="2"/>
       <path d="M-20-6q2-3 7-3H7q13 0 19 9-3 8-17 9h-21q-7 0-9-5z" fill="#f6b754" stroke="#0c3036" stroke-width="2.4"/>
@@ -86,7 +88,8 @@ export function renderLegendIcon(svg, type) {
 // Height samples combine the sloping shelf, eroded ridges and each impassable
 // outcrop. Marching squares draws true equal-depth lines across the grid.
 function bathymetry(level, rocks) {
-  const phase = { training: 0, survey: 1.8, deep: 3.1 }[level.id] ?? 0;
+  const phase = Number.isFinite(level.seed) ? (level.seed >>> 0) % 360 * Math.PI / 180
+    : ({ training: 0, survey: 1.8, deep: 3.1 }[level.id] ?? 0);
   return (x, y) => {
     const u = x + 0.18 * Math.sin(y * 2.2 + phase) + 0.09 * Math.cos(3.1 * x + y);
     const v = y + 0.17 * Math.sin(x * 1.7 + phase) + 0.06 * Math.sin(y * 3.8 + x * 1.4);
@@ -101,7 +104,33 @@ function bathymetry(level, rocks) {
   };
 }
 
-function contourLines(elevation, width, height) {
+function reliefImage(samples, doc) {
+  const canvas = doc.createElement('canvas');
+  canvas.width = samples[0].length;
+  canvas.height = samples.length;
+  const context = canvas.getContext('2d');
+  if (!context) return '';
+  const image = context.createImageData(canvas.width, canvas.height);
+  for (let j = 0; j < canvas.height; j++) {
+    for (let i = 0; i < canvas.width; i++) {
+      const altitude = samples[j][i];
+      const dx = altitude - samples[j][Math.max(0, i - 1)];
+      const dy = altitude - samples[Math.max(0, j - 1)][i];
+      // A low sun from the north-west separates trench walls from shoal tops.
+      const shade = Math.max(-16, Math.min(24, (dx + dy) * 22));
+      const depth = Math.max(0, Math.min(1, (altitude + 6) / 16));
+      const p = (j * canvas.width + i) * 4;
+      image.data[p] = 6 + 25 * depth + shade * .7;
+      image.data[p + 1] = 42 + 48 * depth + shade;
+      image.data[p + 2] = 55 + 37 * depth + shade * .85;
+      image.data[p + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+  return canvas.toDataURL();
+}
+
+function terrain(elevation, width, height, doc) {
   const stride = 8;
   const columns = width / stride;
   const rows = height / stride;
@@ -136,7 +165,8 @@ function contourLines(elevation, width, height) {
         stroke-width="${major ? 1.2 : 0.83}" opacity="${major ? 0.61 : 0.52}" stroke-linecap="round"/>`;
     }
   }
-  return markup;
+  const relief = reliefImage(samples, doc);
+  return `${relief ? `<image href="${relief}" width="${width}" height="${height}" preserveAspectRatio="none"/>` : ''}${markup}`;
 }
 
 function gridAndFrame(width, height) {
@@ -173,23 +203,71 @@ function stationDock(x, y) {
     <g data-dock="">${symbols.station}</g></g>`;
 }
 
+function seafloorLife(level, rocks, width, height) {
+  const turn = (level.seed ?? level.depth) >>> 0;
+  // Anchor sea fans to actual outcrops. The fish follow a depth contour.
+  const fans = rocks.filter((_, i) => (i + turn) % Math.max(2, Math.ceil(rocks.length / 7)) === 0)
+    .map(({ x, y }, index) => `<g transform="translate(${center(x) + (index % 2 ? -22 : 19)} ${center(y) + 23})
+        rotate(${index % 2 ? -12 : 16}) scale(${index % 2 ? '.76' : '.9'})">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M0 5Q-1-12-6-25M-1-3q-11-3-14-14m12 7q7-4 9-15m-8 21q14-2 20-14"
+          stroke="#153e44" stroke-width="5"/>
+        <path d="M0 5Q-1-12-6-25M-1-3q-11-3-14-14m12 7q7-4 9-15m-8 21q14-2 20-14"
+          stroke="#63a788" stroke-width="2.1"/>
+        <path d="m-5-18-6-8m7 12 3-10m-11 13-8-4m9 4-1-9m15 2 5-6m-5 6-1-9m10 16 6-4m-8 6 1-9m-21 1-7-1"
+          stroke="#7fb898" stroke-width="1.35"/>
+      </g></g>`).join('');
+  const schools = [[.27, .25], [.72, .77], [.90, .36]].map(([x, y], index) => {
+    const fish = [[0,0,1], [-12,8,.74], [-24,1,.82], [-28,13,.58], [10,9,.6], [-47,5,.55]];
+    const shift = (turn % 29 - 14) * (index + 1);
+    return `<g transform="translate(${fixed(x * width + shift)} ${fixed(y * height)}) rotate(${index % 2 ? 12 : -17})"
+      fill="#93c6b9" opacity=".49">${fish.map(([x, y, size]) =>
+        `<path transform="translate(${x} ${y}) scale(${size})" d="M8 0Q3-4-3-1l-4-2 1 6 3-2Q2 4 8 0Z"/>`).join('')}</g>`;
+  }).join('');
+  return `<g aria-hidden="true">${schools}${fans}</g>`;
+}
+
+const chartStyles = `
+  @media(max-width:600px){.chart-axis{font-size:22px}}
+  .chart-bubble{opacity:.48}
+  @media(prefers-reduced-motion:no-preference){
+    .chart-moving{transition:transform 230ms cubic-bezier(.22,.77,.36,1)}
+    .chart-piloted .chart-bob{animation:bathy-bob 3.6s ease-in-out infinite}
+    .chart-piloted .chart-propeller{animation:bathy-spin .36s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+    .chart-piloted .chart-bubble{animation:bathy-bubble 2.7s ease-out infinite}
+    .chart-piloted .chart-bubble:nth-child(2){animation-delay:-.9s}
+    .chart-piloted .chart-bubble:nth-child(3){animation-delay:-1.8s}
+    .chart-scan-wave{animation:bathy-wave 1.15s cubic-bezier(.16,.65,.25,1) both;transform-origin:0 0}
+    .chart-echo{animation:bathy-echo 1.45s ease-out both}
+    .chart-pickup-ring{animation:bathy-flare .9s ease-out both;transform-origin:0 0}
+    .chart-pickup-tag{animation:bathy-tag 1.5s ease-out both}
+    @keyframes bathy-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1.1deg)}}
+    @keyframes bathy-spin{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.18)}}
+    @keyframes bathy-bubble{0%{opacity:0;transform:translate(0,0) scale(.65)}17%{opacity:.7}100%{opacity:0;transform:translate(-23px,-18px)}}
+    @keyframes bathy-wave{0%{transform:scale(.035);opacity:.95}80%{opacity:.85}100%{transform:scale(1);opacity:0}}
+    @keyframes bathy-echo{0%{opacity:.3}18%{opacity:1}68%{opacity:.8}100%{opacity:0}}
+    @keyframes bathy-flare{from{transform:scale(.35);opacity:1}to{transform:scale(1.3);opacity:0}}
+    @keyframes bathy-tag{0%{opacity:0;transform:translateY(7px)}22%,76%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+  }`;
+
 function makePlate(svg, level) {
   const id = `bathy-${++nextId}`;
   const width = level.rows[0].length * CELL, height = level.rows.length * CELL;
   const rocks = [];
+  const supplies = [];
   let station;
   level.rows.forEach((row, j) => [...row].forEach((cell, i) => {
     const xy = { x: i + 1, y: j + 1 };
     if (cell === '#') rocks.push(xy);
     if (cell === 'S') station = xy;
+    if (cell === 'B' || cell === 'C') supplies.push({ ...xy, type: cell === 'B' ? 'bottle' : 'capsule' });
   }));
   const elevation = bathymetry(level, rocks);
-  const shoals = rocks.map(({ x, y }) => `
-    <ellipse cx="${center(x)}" cy="${center(y)}" rx="109" ry="89" fill="url(#${id}-shoal)"/>`).join('');
   const outcrops = rocks.map(({ x, y }) => `<g transform="translate(${center(x)} ${center(y)})">
     <title>Скала (${x}, ${y})</title>${rock((x * 19 + y * 7) % 47 - 23, (x + y) % 2 === 0)}</g>`).join('');
-  const soundings = [[0.35, 0.75], [2.9, 2.7], [4.75, 0.8], [6.75, 3.7], [8.75, 1.8], [9.1, 4.7]]
-    .filter(([x, y]) => level.rows[Math.floor(y)]?.[Math.floor(x)] === '.')
+  const soundings = [[.035,.15], [.29,.54], [.475,.16], [.675,.74], [.875,.36], [.91,.94]]
+    .map(([x, y]) => [x * width / CELL, y * height / CELL])
+    .filter(([x, y]) => !['S', '#'].includes(level.rows[Math.floor(y)][Math.floor(x)]))
     .map(([x, y]) => `<text x="${x * CELL}" y="${y * CELL}">${Math.round(level.depth - 3.7 * elevation(x, y))}</text>`).join('');
   svg.setAttribute('viewBox', `-36 -28 ${width + 48} ${height + 40}`);
   svg.setAttribute('role', 'img');
@@ -200,83 +278,176 @@ function makePlate(svg, level) {
         <stop stop-color="#164d52"/><stop offset=".41" stop-color="#10444d"/>
         <stop offset=".71" stop-color="#123b45"/><stop offset="1" stop-color="#0c3540"/>
       </linearGradient>
-      <radialGradient id="${id}-shoal"><stop stop-color="#528a77" stop-opacity=".39"/><stop offset="1" stop-color="#528a77" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}-headlight" x1="0" x2="1" y1="0" y2="0">
+        <stop stop-color="#fff1ab" stop-opacity=".72"/><stop offset=".24" stop-color="#f2eca1" stop-opacity=".37"/>
+        <stop offset=".72" stop-color="#c6efc2" stop-opacity=".12"/><stop offset="1" stop-color="#a3e6c2" stop-opacity="0"/>
+      </linearGradient>
       <pattern id="${id}-silt" patternUnits="userSpaceOnUse" width="29" height="31">
         <path d="M2 1v.7m11 8v.9m9 14v.9m-17-5v.6m4 10v.7m18-24v.8" stroke="#b2ccc0" stroke-width=".9" opacity=".32"/>
       </pattern>
     </defs>
-    <style>
-      @media(max-width:600px){.chart-axis{font-size:22px}}
-      @media(prefers-reduced-motion:no-preference){
-        .chart-pulse{animation:chart-pulse 1.35s ease-out forwards}
-        @keyframes chart-pulse{0%{opacity:.95}60%{opacity:.58}100%{opacity:0}}
-      }
-    </style>
+    <style>${chartStyles}</style>
     <rect x="-36" y="-28" width="${width + 48}" height="${height + 40}" fill="#0b3039"/>
     <g clip-path="url(#${id}-clip)">
-      <rect width="${width}" height="${height}" fill="url(#${id}-water)"/>${shoals}
-      ${contourLines(elevation, width, height)}
+      <rect width="${width}" height="${height}" fill="url(#${id}-water)"/>
+      ${terrain(elevation, width, height, svg.ownerDocument)}
       <rect width="${width}" height="${height}" fill="url(#${id}-silt)"/>
+      ${seafloorLife(level, rocks, width, height)}
       <g text-anchor="middle" fill="#8bb5a8" opacity=".63" font-family="ui-monospace, monospace"
         font-size="10.5" font-style="italic" paint-order="stroke" stroke="#163f45" stroke-width="3">${soundings}</g>
     </g>
     ${gridAndFrame(width, height)}
     <g>${outcrops}${stationDock(station.x, station.y)}</g>
-    <g data-contacts="" clip-path="url(#${id}-clip)"></g>`;
+    <g clip-path="url(#${id}-clip)">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polyline data-guide="" stroke="#092f37" stroke-width="4.7" opacity=".7"/>
+        <polyline data-trail="" stroke="#b1efce" stroke-width="2.9" stroke-dasharray="4 6"/>
+      </g>
+      <g data-items=""></g><g data-sonar=""></g>
+      <g data-carrier="">${craft(id)}</g>
+      <g data-pickups="" pointer-events="none"></g>
+    </g>`;
   const plate = {
-    level, station, rocks,
-    contacts: svg.querySelector('[data-contacts]'),
-    dock: svg.querySelector('[data-dock]'),
+    id, level, station, supplies,
+    obstacles: rocks.map(({ x, y }) => `(${x}, ${y})`).join(', '),
   };
+  for (const part of ['dock','guide','trail','items','sonar','carrier','heading','gear','tow','hull','brackets','pickups']) {
+    plate[part] = svg.querySelector(`[data-${part}]`);
+  }
   charts.set(svg, plate);
   return plate;
 }
 
 function sonar(state) {
-  const tiles = [];
-  state.level.rows.forEach((row, j) => [...row].forEach((_, i) => {
-    if (Math.abs(i + 1 - state.x) + Math.abs(j + 1 - state.y) <= 3) {
-      tiles.push(`M${i * CELL} ${j * CELL}h${CELL}v${CELL}h-${CELL}z`);
-    }
-  }));
-  return `<path class="chart-pulse" d="${tiles.join('')}" fill="#8decce" fill-opacity=".13"
-    stroke="#8edac6" stroke-opacity=".44" stroke-width="1"/>`;
-}
-
-function craft(state, docked) {
-  const { x, y, towing, path } = state;
-  let facing = 1;
-  for (let i = path.length - 1; i > 0; i--) {
-    if (path[i].x !== path[i - 1].x) {
-      facing = Math.sign(path[i].x - path[i - 1].x);
-      break;
-    }
+  const radius = scanRadius(state.level);
+  const left = [], right = [];
+  for (let row = -radius; row <= radius; row++) {
+    const halfWidth = (radius - Math.abs(row) + .5) * CELL;
+    const top = (row - .5) * CELL;
+    left.push(`${-halfWidth} ${top}`, `${-halfWidth} ${top + CELL}`);
+    right.push(`${halfWidth} ${top}`, `${halfWidth} ${top + CELL}`);
   }
-  const trailer = towing ? `<g transform="translate(-21 10) scale(.48)">${symbols.capsule}</g>
-    <path d="m-13 9 6-5" fill="none" stroke="#f9d28f" stroke-width="1.7"/>` : '';
-  const brackets = docked ? '' : `<path d="M-30-13v-9h10m40 0h10v9m0 26v9H20m-40 0h-10v-9"
-    fill="none" stroke="#ffd792" stroke-width="1.5" opacity=".85"/>`;
-  return `<g transform="translate(${center(x)} ${center(y) + (docked ? 13 : 0)}) scale(${docked ? '.82' : '1'})">
-    <rect x="-32" y="-25" width="64" height="50" rx="13" fill="#10373e" opacity=".48"/>
-    ${brackets}<g transform="scale(${facing} 1)">${trailer}
-    <g transform="translate(${towing ? 7 : 0} ${towing ? -4 : 0}) scale(${towing ? '.83' : '1'})">${symbols.sub}</g>
-    </g></g>`;
+  const boundary = `M${left.join('L')}L${right.reverse().join('L')}Z`;
+  const reach = (radius + 1) * CELL;
+  const wave = `M0 ${-reach}L${reach} 0 0 ${reach} ${-reach} 0Z`;
+  const clipId = `ping-${++nextId}`;
+  return `<g transform="translate(${center(state.x)} ${center(state.y)})" class="chart-echo" aria-hidden="true">
+    <defs><clipPath id="${clipId}"><path d="${boundary}"/></clipPath></defs>
+    <path d="${boundary}" fill="#8ef5d9" fill-opacity=".13" stroke="#a5f3d8" stroke-width="2" stroke-dasharray="8 5"/>
+    <g clip-path="url(#${clipId})"><g class="chart-scan-wave" stroke-linejoin="round">
+      <path d="${wave}" fill="none" stroke="#8bf7d4" stroke-opacity=".32" stroke-width="18"/>
+      <path d="${wave}" fill="none" stroke="#c4ffe3" stroke-width="3"/>
+    </g></g></g>`;
 }
 
-export function renderChart(svg, state, { scan = false } = {}) {
+function pickupSignal(state, kind) {
+  const bottle = kind === 'bottle';
+  const color = bottle ? '#a9ffe3' : '#ffdd8f';
+  // Keep the confirmation plate inside the sea even at the edge of a sector.
+  const labelX = state.x === 1 ? 16 : state.x === state.level.rows[0].length ? -16 : 0;
+  const labelY = state.y === 1 ? 36 : -35;
+  return `<g transform="translate(${center(state.x)} ${center(state.y)})" aria-hidden="true">
+    <g class="chart-pickup-ring" fill="none" stroke="${color}">
+      <circle r="34" stroke-width="2"/><circle r="39" stroke-opacity=".58" stroke-dasharray="5 8"/>
+      <path d="M0-45v-6m45 51h6M0 45v6m-45-51h-6" stroke-width="2.4"/>
+    </g>
+    <g transform="translate(${labelX} ${labelY})"><g class="chart-pickup-tag">
+      <rect x="-43" y="-10" width="86" height="20" rx="4" fill="#092e36" stroke="${color}"/>
+      <text text-anchor="middle" dominant-baseline="central" fill="${color}" font-family="system-ui,sans-serif"
+        font-size="11" letter-spacing=".75" font-weight="700">${bottle ? 'ВОЗДУХ ↑' : 'НА БУКСИРЕ'}</text>
+    </g></g></g>`;
+}
+
+function craft(id) {
+  return `<g data-gear="">
+    <ellipse cy="6" rx="28" ry="12" fill="#082a32" fill-opacity=".53"/>
+    <path data-brackets="" d="M-31-13v-10h10m42 0h10v10m0 26v10H21m-42 0h-10v-10"
+      fill="none" stroke="#ffda96" stroke-width="1.7" opacity=".9"/>
+    <g data-heading=""><g class="chart-bob">
+      <g data-tow=""><path d="m-23 10 17-7" fill="none" stroke="#ffe0a3" stroke-width="1.6"/>
+        <g transform="translate(-25 12) scale(.5)">${symbols.capsule}</g></g>
+      <g data-hull="">
+        <path d="M23-1 143-39q14 39 0 76L23 2Z" fill="url(#${id}-headlight)"/>
+        <path d="m22-1 101-14v29L22 2Z" fill="url(#${id}-headlight)" opacity=".57"/>
+        <g fill="none" stroke="#b4e9ce" stroke-width="1.45">
+          <circle class="chart-bubble" cx="-32" cy="0" r="2.1"/>
+          <circle class="chart-bubble" cx="-39" cy="-4" r="3"/>
+          <circle class="chart-bubble" cx="-35" cy="3" r="1.6"/>
+        </g>
+        ${symbols.sub}
+      </g>
+    </g></g></g>`;
+}
+
+function updateCraft(plate, state) {
+  const { x, y, path, towing } = state;
+  const docked = x === plate.station.x && y === plate.station.y;
+  const previousPosition = path[path.length - 2];
+  if (!state.turn || !plate.state) {
+    const row = state.level.rows[y - 1];
+    plate.facing = row[x] && row[x] !== '#' ? 1 : -1;
+  }
+  if (previousPosition && x !== previousPosition.x) plate.facing = Math.sign(x - previousPosition.x);
+  const pitch = !docked && previousPosition ? Math.sign(y - previousPosition.y) * 90 : 0;
+  plate.dock.setAttribute('transform', docked ? 'translate(0 -12) scale(.74)' : 'scale(1)');
+  plate.carrier.setAttribute('class', [
+    state.turn && plate.state ? 'chart-moving' : '',
+    state.status === 'playing' ? 'chart-piloted' : '',
+  ].join(' '));
+  const px = center(x), py = center(y) + (docked ? 13 : 0);
+  plate.carrier.style.transform = `translate(${px}px, ${py}px)`;
+  plate.gear.setAttribute('transform', docked ? 'scale(.82)' : 'scale(1)');
+  plate.brackets.setAttribute('display', docked ? 'none' : 'inline');
+  plate.heading.setAttribute('transform', `scale(${plate.facing} 1) rotate(${pitch})`);
+  plate.tow.setAttribute('display', towing ? 'inline' : 'none');
+  plate.hull.setAttribute('transform', towing ? 'translate(7 -4) scale(.84)' : 'scale(1)');
+}
+
+function showEffect(layer, markup, duration) {
+  layer.insertAdjacentHTML('beforeend', markup);
+  const event = layer.lastElementChild;
+  // The timeout only clears feedback, including in reduced-motion mode.
+  setTimeout(() => event.remove(), duration);
+}
+
+function updateItems(plate, state) {
+  const final = state.status !== 'playing';
+  const visible = final ? plate.supplies : state.discovered;
+  const descriptions = [];
+  plate.items.innerHTML = visible.map(({ x, y, type }) => {
+    const collected = final && !state.remaining.some(item => item.x === x && item.y === y);
+    const label = (type === 'bottle' ? 'Баллон' : 'Капсула') + ` (${x}, ${y})`;
+    const description = final ? label + (collected ? ' — взято' : ' — осталось') : label;
+    descriptions.push(description);
+    // A last-air pickup can strand the craft on top of the resource it just collected.
+    const corner = final && x === state.x && y === state.y;
+    const transform = `translate(${center(x)} ${center(y)})` + (corner ? ' translate(22 -23) scale(.68)' : '');
+    const marker = final ? '' : '<circle r="25" fill="#163f43" stroke="#f0b77c" stroke-width="1.5" stroke-dasharray="3 5"/>';
+    return `<g transform="${transform}" opacity="${collected ? .42 : 1}" data-item="${type}" data-collected="${collected}"><title>${description}</title>${marker}${symbols[type]}</g>`;
+  }).join('');
+  if (final) plate.contacts = 'Итог рейса. ' + descriptions.join(', ') + '.';
+  else plate.contacts = visible.length ? 'Обнаружены ' + descriptions.join(', ') + '.' : 'Обнаруженных объектов нет.';
+}
+
+export function renderChart(svg, state, { scan = false, pickup } = {}) {
   let plate = charts.get(svg);
   if (plate?.level !== state.level) plate = makePlate(svg, state.level);
-  const items = state.discovered.map(({ x, y, type }) =>
-    `<g transform="translate(${center(x)} ${center(y)})"><title>${type === 'bottle' ? 'Баллон' : 'Капсула'} (${x}, ${y})</title>
-      <circle r="25" fill="#163f43" stroke="#e6af70" stroke-opacity=".8" stroke-width="1.3" stroke-dasharray="3 5"/>${symbols[type]}</g>`).join('');
-  const points = state.path.map(({ x, y }) => `${center(x)},${center(y)}`).join(' ');
-  const trail = state.path.length > 1 ? `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <polyline points="${points}" stroke="#092f37" stroke-width="4.7" opacity=".7"/>
-    <polyline points="${points}" stroke="#a2dfc7" stroke-width="2.6" stroke-dasharray="4 6"/></g>` : '';
-  const docked = state.x === plate.station.x && state.y === plate.station.y;
-  plate.dock.setAttribute('transform', docked ? 'translate(0 -12) scale(.74)' : 'scale(1)');
-  plate.contacts.innerHTML = `${scan ? sonar(state) : ''}${trail}${items}${craft(state, docked)}`;
-  const contacts = state.discovered.map(({ x, y, type }) => `${type === 'bottle' ? 'баллон' : 'капсула'} (${x}, ${y})`);
-  const obstacles = plate.rocks.map(({ x, y }) => `(${x}, ${y})`).join(', ');
-  svg.setAttribute('aria-label', `Карта сектора «${state.level.name}». Аппарат (${state.x}, ${state.y}). Станция (${plate.station.x}, ${plate.station.y}). Скалы ${obstacles}. ${contacts.length ? 'Обнаружены ' + contacts.join(', ') + '.' : 'Обнаруженных объектов нет.'}`);
+  if (plate.state === state && !scan && !pickup) return;
+  if (!state.turn || state.status !== 'playing') {
+    plate.sonar.replaceChildren();
+    plate.pickups.replaceChildren();
+  }
+  if (plate.state?.discovered !== state.discovered || plate.state?.status !== state.status) updateItems(plate, state);
+  if (plate.state?.path !== state.path) {
+    const points = state.path.map(({ x, y }) => `${center(x)},${center(y)}`).join(' ');
+    plate.guide.setAttribute('points', points);
+    plate.trail.setAttribute('points', points);
+  }
+  updateCraft(plate, state);
+  if (state.status === 'playing') {
+    if (scan) showEffect(plate.sonar, sonar(state), 1450);
+    if (pickup === 'bottle' || pickup === 'capsule') showEffect(plate.pickups, pickupSignal(state, pickup), 1500);
+  }
+  svg.setAttribute('aria-label', `Карта сектора «${state.level.name}». Аппарат (${state.x}, ${state.y}). Станция (${plate.station.x}, ${plate.station.y}). Скалы ${plate.obstacles}. ${plate.contacts}`);
+  plate.state = state;
 }
