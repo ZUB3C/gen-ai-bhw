@@ -120,7 +120,7 @@ h2 { font-size: 18px; font-weight: 650; line-height: 1.25; letter-spacing: -.5px
 .reset .icon { width: 15px; height: 15px; }
 .outcome { position: absolute; inset: 0; display: grid; place-items: center; background: #081c23ab; padding: 12px; }
 .outcome-box { text-align: center; width: min(100%, 370px); padding: clamp(12px, 2vw, 25px); background: #12282f; border: 1px solid #587174; border-radius: 9px; box-shadow: 0 12px 35px #07131766; }
-#outcome-icon { width: 27px; height: 27px; color: var(--amber); margin-bottom: 5px; }
+#outcome-icon { width: 27px; height: 27px; color: var(--amber); }
 #outcome-kicker { color: var(--amber); font-size: 10px; }
 .outcome-box h3 { font-size: clamp(18px, 2.2vw, 28px); line-height: 1.14; letter-spacing: -.04em; margin: 7px 0; }
 .outcome-meta { color: #bccfce; font: 12px/1.4 var(--mono); }
@@ -344,13 +344,10 @@ body[data-status="lost"] .intro::before { background: linear-gradient(90deg,#181
 .outcome[data-result="lost"] { align-items: end; justify-items: stretch; padding: 0; background: linear-gradient(0deg,#201a20b0, #2c1b2470); }
 [data-result="lost"] .outcome-box { position: relative; padding: 20px 24px 18px; width: 100%; border-radius: 0; border: 0; border-top: 1px solid #ad6c55; background: linear-gradient(106deg,#372b2b,#282328 75%); }
 [data-result="lost"] .outcome-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: repeating-linear-gradient(120deg,#f4a078 0 8px,#6b4540 8px 16px); }
-[data-result="lost"] #outcome-icon { float: left; margin-right: 10px; }
-[data-result="lost"] #outcome-kicker { min-height: 26px; display: flex; align-items: center; }
+[data-result="lost"] .outcome-heading { display: flex; align-items: center; gap: 10px; }
 [data-result="lost"] #outcome-title { font-size: clamp(18px,2vw,25px); }
 @media (min-width: 1050px) {
   [data-result="lost"] .outcome-box { display: grid; grid-template-columns: 1fr auto; column-gap: 22px; }
-  [data-result="lost"] #outcome-icon { position: absolute; left: 24px; top: 20px; }
-  [data-result="lost"] #outcome-kicker { padding-left: 36px; }
   [data-result="lost"] .outcome-box > :not(.outcome-buttons) { grid-column: 1; }
   [data-result="lost"] .outcome-buttons { grid-column: 2; grid-row: 1 / span 5; align-content: center; flex-direction: column; justify-content: center; }
 }
