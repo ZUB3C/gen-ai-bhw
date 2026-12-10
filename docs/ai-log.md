@@ -33,3 +33,9 @@
 > Wide cinematic game concept art for a deep-sea rescue expedition header. Painterly naturalistic scientific illustration with grain and readable silhouettes. A compact weathered golden-ochre civilian research submersible with a glass porthole and two bright headlamp beams swims to the right through a dramatic blue-green basalt canyon, distant light shafts and marine snow. Sub is medium sized near x=72%, y=50%, fitted into central 35% of image height for a panoramic crop. Left half dark quiet blue water for UI overlay. No text, logos or border. Landscape panoramic 3:1.
 
 По пожеланию о карте рейса в итоговый отчёт добавлена полная расстановка баллонов и капсулы. Подобранные предметы отмечены полупрозрачными значками в исходных клетках.
+
+## Обновление баннера экспедиции
+
+По просьбе изменить характер иллюстрации и кириллический шрифт встроенный ImageGen создал новый [баннер](../game/assets/expedition.webp) в стилистике трёхцветной линогравюры. Названия набраны шрифтом Spectral Medium, который поставляется вместе с игрой. Запрос к ImageGen:
+
+> An original three-ink linocut for an oceanographic field journal, wide 3:1 banner, edge to edge dark paper. Near the right two-thirds, in strict side elevation, one small blunt-nosed rescue submersible faces left, its hull a flat ochre shape with three simple dark portholes, a short sail and two skids. From its bow a few thin broken lines point into empty dark water. Layered blue-grey rock ledges only along the bottom edge and far right. Restrained hand-cut marks follow the stone and water; large unworked areas of ink. Ink colours: soot navy, muted mineral blue, faded ochre. Flat matte print, irregular carved edges, confident spare shapes. Put the hull around x=70%, y=48% within the middle third of the height; leave the left half quiet for live text. No lettering, border, paper frame, gradients, dramatic rays, glossy rendering or steampunk details.
