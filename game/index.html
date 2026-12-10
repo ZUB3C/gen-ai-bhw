@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c22">
+  <title>Обратный курс — подводная спасательная операция</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" type="image/svg+xml" href="./assets/emblem.svg">
+</head>
+<body>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <div class="brand"><span class="brand-mark"><svg class="icon" data-icon="brand" aria-hidden="true"></svg></span>Обратный курс</div>
+    <nav aria-label="Справка и настройки">
+      <button id="help" class="top-button"><svg class="icon" data-icon="help" aria-hidden="true"></svg>Как играть</button>
+      <button id="sound" class="top-button sound" type="button" aria-label="Звук" title="Включить звук" aria-pressed="false"><svg class="icon" data-icon="mute" aria-hidden="true"></svg></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <noscript><p>Для управления аппаратом включите JavaScript в браузере.</p></noscript>
+  <p id="launch-message" hidden></p>
+  <section class="intro" aria-labelledby="mission-name">
+    <div class="mission-copy">
+      <div class="mission-tag"><i></i><span id="dive-number">ПОГРУЖЕНИЕ 01 / 03</span><span class="separator"></span><span id="difficulty">Учебное</span></div>
+      <h1 id="mission-name">Тихая бухта</h1>
+      <p id="briefing"></p>
+    </div>
+    <img class="blueprint" src="./assets/submersible.svg" alt="" width="294" height="98">
+    <button class="secondary mission-switch" id="choose-level"><svg class="icon" data-icon="map" aria-hidden="true"></svg>Выбрать погружение<svg class="icon chevron" data-icon="chevron" aria-hidden="true"></svg></button>
+  </section>
+  <div class="console">
+    <div class="left-stack">
+      <section class="map-card dark-card" aria-labelledby="map-title">
+        <div class="card-header">
+          <h2 id="map-title"><svg class="icon" data-icon="radar" aria-hidden="true"></svg>Подводная карта</h2>
+          <div class="map-tools"><button class="log-toggle" id="result-summary" hidden>Итог рейса</button><span class="depth"><svg class="icon" data-icon="depth" aria-hidden="true"></svg><span id="depth"></span></span></div>
+        </div>
+        <div class="map-wrap">
+          <svg id="chart" role="img" tabindex="0" aria-label="Карта погружения" viewBox="0 0 800 400"></svg>
+          <section id="outcome" class="outcome" aria-labelledby="outcome-title" hidden>
+            <div class="outcome-box">
+              <svg id="outcome-icon" class="icon" data-icon="flag" aria-hidden="true"></svg>
+              <p class="micro" id="outcome-kicker"></p>
+              <h3 id="outcome-title" tabindex="-1"></h3>
+              <p class="outcome-meta" id="outcome-meta"></p>
+              <div class="outcome-buttons">
+                <button class="primary" id="advance"></button>
+                <button class="plain" id="view-map">Карта рейса</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="chart-footer">
+          <div class="legend" aria-label="Условные обозначения">
+            <span><svg data-symbol="sub"></svg>Аппарат</span><span><svg data-symbol="station"></svg>Станция</span><span><svg data-symbol="rock"></svg>Скала</span><span><svg data-symbol="bottle"></svg>Баллон</span><span><svg data-symbol="capsule"></svg>Капсула</span><span><svg data-symbol="trail"></svg>Путь</span>
+          </div>
+        </div>
+      </section>
+      <section class="log dark-card" aria-labelledby="log-heading">
+        <div class="card-header">
+          <h2 id="log-heading"><svg class="icon" data-icon="log" aria-hidden="true"></svg>Бортовой журнал</h2>
+          <button id="log-toggle" aria-expanded="false" class="log-toggle" aria-controls="older-log" hidden>Все записи</button>
+        </div>
+        <div class="log-row"><span class="log-stamp" id="log-turn"></span><span id="last-action" role="status" aria-live="polite" aria-atomic="true"></span></div>
+        <ol id="older-log" class="older-log" hidden></ol>
+      </section>
+    </div>
+    <aside class="dashboard" aria-labelledby="panel-title">
+      <div class="instrument-heading">
+        <h2 id="panel-title">Панель приборов</h2>
+        <span class="turn-tag">Ход <strong id="turn">00</strong></span>
+      </div>
+      <div class="meter">
+        <div class="meter-label"><span><svg class="icon" data-icon="air" aria-hidden="true"></svg>Запас воздуха</span><span class="fraction"><b id="air"></b> / <span id="air-max"></span></span></div>
+        <div class="air-bar" id="air-bar" aria-hidden="true"></div>
+      </div>
+      <div class="meter charge-meter">
+        <div class="meter-label"><span><svg class="icon" data-icon="sonar" aria-hidden="true"></svg>Заряд гидролокатора</span><span class="fraction"><b id="charge"></b> / <span id="charge-max"></span></span></div>
+        <div class="charge-bar" id="charge-bar" aria-hidden="true"></div>
+      </div>
+      <div class="tow-row"><span><svg class="icon" data-icon="link" aria-hidden="true"></svg>Буксировка</span><strong id="tow"></strong></div>
+      <div class="pilot">
+        <div class="pilot-title"><span class="micro">Управление</span><span id="position"></span></div>
+        <div class="d-pad" role="group" aria-label="Направление движения">
+          <button data-command="U" aria-label="Вверх" title="Вверх (↑)"><svg class="icon" data-icon="up"></svg></button>
+          <button data-command="L" aria-label="Влево" title="Влево (←)"><svg class="icon" data-icon="left"></svg></button>
+          <button data-command="D" aria-label="Вниз" title="Вниз (↓)"><svg class="icon" data-icon="down"></svg></button>
+          <button data-command="R" aria-label="Вправо" title="Вправо (→)"><svg class="icon" data-icon="right"></svg></button>
+        </div>
+        <button data-command="?" class="primary scan"><svg class="icon" data-icon="radar" aria-hidden="true"></svg>Поиск рядом<kbd aria-hidden="true">Пробел</kbd></button>
+        <p class="scan-description">Показывает баллоны с воздухом и спасательную капсулу в пределах трёх клеток.</p>
+      </div>
+      <button id="restart" class="reset"><svg class="icon" data-icon="reset" aria-hidden="true"></svg>Начать заново</button>
+    </aside>
+  </div>
+</main>
+<dialog id="missions" aria-labelledby="missions-title">
+  <div class="dialog-head"><h2 id="missions-title">Выбрать погружение</h2><button type="button" class="close" data-close aria-label="Закрыть"><svg class="icon" data-icon="x"></svg></button></div>
+  <div id="level-list"></div>
+</dialog>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <div class="dialog-head"><h2 id="help-title">Как играть</h2><button type="button" class="close" data-close aria-label="Закрыть"><svg class="icon" data-icon="x"></svg></button></div>
+  <p class="help-intro">Найдите спасательную капсулу, возьмите её на буксир и доставьте экипаж обратно на станцию.</p>
+  <dl class="help-rules">
+    <dt>Движение</dt><dd>Стрелки или кнопки пульта перемещают аппарат на одну клетку. Пока вы прокладываете путь, воздух сохраняется. Скалы непроходимы.</dd>
+    <dt>Гидролокатор</dt><dd>Нажмите «Поиск рядом» или пробел на карте. Один импульс расходует заряд и открывает предметы не дальше трёх шагов по горизонтали и вертикали в сумме. Скалы пропускают сигнал.</dd>
+    <dt>Воздух и буксировка</dt><dd>Шаг и поиск расходуют по одной единице воздуха. Войдите в клетку капсулы, и расход вырастет до двух. Баллон полностью восстанавливает воздух один раз. Станция принимает экипаж без дозаправки.</dd>
+    <dt>Возвращение</dt><dd>Последнего запаса воздуха может хватить ровно до баллона или станции. Если после хода воздуха слишком мало для следующей команды, рейс завершится.</dd>
+  </dl>
+  <button class="primary help-done" data-close>К погружению</button>
+</dialog>
+<script>
+  if (location.protocol === 'file:') {
+    const note = document.getElementById('launch-message');
+    note.hidden = false;
+    note.textContent = 'Для запуска откройте терминал в каталоге game, выполните python3 -m http.server 8000 --bind 127.0.0.1 и перейдите в браузере на http://localhost:8000/.';
+  }
+</script>
+<script type="module" src="./ui.mjs"></script>
+</body>
+</html>

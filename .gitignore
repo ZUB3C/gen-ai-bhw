@@ -1,0 +1,42 @@
+# Local repository metadata and machine-specific files
+/.git-local/
+/.agents/
+/.codex/
+/.aws/
+.env
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+node_modules/
+
+# Private inputs: never part of the game's source or release
+/telegram-chat-export/
+/.local-materials/
+/research/aia-games/*/MainActivity.java
+/docs/*Введение в ГИИ*.pdf
+/docs/Лекция*.pdf
+
+# Distribution and generated documents
+/dist/
+/build/
+/docs/technical-spec.pdf
+/docs/explanatory-note.pdf
+/docs/idea.docx
+/docs/rescue-demo.mp4
+/docs/figures/before.png
+/docs/figures/after.png
+/docs/figures/game-survey.png
+/docs/figures/route-report.webp
+/prototype/before.svg
+/prototype/after.svg
+/docs/prototype/before.svg
+/docs/prototype/after.svg
+*.aux
+*.log
+*.out
+*.toc
+*.xdv
+*.fls
+*.fdb_latexmk
+*.synctex.gz

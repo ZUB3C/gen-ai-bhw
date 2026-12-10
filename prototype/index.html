@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Обратный курс — прототип</title>
+<style>body{margin:4vw auto;max-width:960px;background:#f4f2e9;color:#123e43;font:18px system-ui}main{position:relative}img{display:block;width:100%}button{cursor:pointer}#scan{position:absolute;left:68.33%;top:68.43%;width:28.13%;height:12.3%;background:transparent;border:0}#scan:focus-visible{outline:4px solid coral}</style>
+<main><img id="map" src="before.svg" alt="Подводная карта до поиска. Воздух 12 из 16, заряд 3 из 3."><button id="scan" aria-label="Поиск рядом"></button></main>
+<p>Гидролокатор. Показывает баллоны с воздухом и спасательную капсулу в пределах трёх клеток.</p><button id="reset">Начать заново</button><output aria-live="polite"></output>
+<script>
+const map = document.querySelector('#map');
+const scan = document.querySelector('#scan');
+const initial = map.alt;
+function show(scanned) {
+  map.src = scanned ? 'after.svg' : 'before.svg';
+  map.alt = scanned ? 'Найден баллон. Воздух 11 из 16, заряд 2 из 3.' : initial;
+  scan.disabled = scanned;
+  document.querySelector('output').textContent = map.alt;
+}
+scan.onclick = () => show(true);
+document.querySelector('#reset').onclick = () => show(false);
+</script></html>
