@@ -17,14 +17,7 @@ node_modules/
 # Distribution and generated documents
 /dist/
 /build/
-/docs/technical-spec.pdf
-/docs/explanatory-note.pdf
 /docs/idea.docx
-/docs/rescue-demo.mp4
-/docs/figures/before.png
-/docs/figures/after.png
-/docs/figures/game-survey.png
-/docs/figures/route-report.webp
 /docs/prototype/before.svg
 /docs/prototype/after.svg
 *.aux
@@ -35,3 +28,6 @@ node_modules/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Accidental lecture copy in the repository root
+/*.pdf

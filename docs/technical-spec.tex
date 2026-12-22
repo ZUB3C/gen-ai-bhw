@@ -21,7 +21,7 @@
 \vfill\begin{center}Год \rule{18mm}{0.4pt}\end{center}
 \newpage\hypersetup{pageanchor=false}\setcounter{page}{1}\thispagestyle{empty}
 УТВЕРЖДЁН\\\field{}-ЛУ
-\vfill\begin{center}{\Large\bfseries\topic}\\[6mm]{\Large Техническое задание}\\[8mm]Обозначение документа \field\\[3mm]Листов \pageref{enddoc}\end{center}
+\vfill\begin{center}{\Large\bfseries\topic}\\[6mm]{\Large Техническое задание}\\[8mm]Обозначение документа \field\\[3mm]Листов \the\numexpr\getpagerefnumber{enddoc}+1\relax\end{center}
 \vfill\begin{center}Год \rule{18mm}{0.4pt}\end{center}
 \newpage
 \hypersetup{pageanchor=true}\section{Введение}
@@ -128,7 +128,7 @@ S....##...
 \item После каждого исхода попытайся двигаться и искать: проверь неизменность состояния. Нажми «Начать заново» и сравни все поля с новой партией, включая скрытые предметы, путь и заряд.
 \end{enumerate}
 
-\textbf{Результат работы.} Выполни \texttt{node --test rules.test.mjs} из \texttt{game/}. Открой игру через локальный сервер, пройди первый победный маршрут через интерфейс и проверь перезапуск. В \texttt{game/README.md} укажи команды запуска и тестов, управление, ожидаемый результат контрольного маршрута и фактические результаты проверок. В ответе перечисли созданные файлы, затем приведи команду запуска и результаты тестов. Для проверки в браузере укажи фактический номер победного хода и остаток воздуха. Если проверку не удалось выполнить, укажи какую и по какой причине.
+\textbf{Результат работы.} Выполни \texttt{node --test game/tests/*.test.mjs} из корня проекта. Открой игру через локальный сервер, пройди первый победный маршрут через интерфейс и проверь перезапуск. В \texttt{game/README.md} укажи команды запуска и тестов, управление, ожидаемый результат контрольного маршрута и фактические результаты проверок. В ответе перечисли созданные файлы, затем приведи команду запуска и результаты тестов. Для проверки в браузере укажи фактический номер победного хода и остаток воздуха. Если проверку не удалось выполнить, укажи какую и по какой причине.
 
 \vfill\small Источник структуры запроса — \href{https://colab.research.google.com/github/anthropics/prompt-eng-interactive-tutorial/blob/master/Anthropic\%201P/09_Complex_Prompts_from_Scratch.ipynb}{учебный шаблон Anthropic}.
 
